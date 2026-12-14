@@ -889,6 +889,19 @@ def _run_probe(
     creationflags = 0
     if os.name == "nt":
         creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        # CPython's Windows venv executable is a redirector. Start the actual
+        # interpreter as the monitored process, just as multiprocessing does,
+        # so the probe itself is not counted as a leaked descendant.
+        base_exe = getattr(sys, "_base_executable", None)
+        if (
+            sys.implementation.name == "cpython"
+            and sys.prefix != sys.base_prefix
+            and not getattr(sys, "frozen", False)
+            and command[0] == sys.executable
+            and base_exe and base_exe != sys.executable
+        ):
+            environment["__PYVENV_LAUNCHER__"] = sys.executable
+            command = [base_exe, *command[1:]]
     try:
         process = subprocess.Popen(
             command,

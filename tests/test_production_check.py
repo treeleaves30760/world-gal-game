@@ -671,6 +671,33 @@ def test_atomic_writer_preserves_previous_artifact_when_replace_fails(
     assert list(tmp_path.glob(".report.json.*.tmp")) == []
 
 
+@pytest.mark.parametrize("changed", [False, True])
+def test_windows_digest_compares_change_time_within_each_api(tmp_path, monkeypatch, changed):
+    source = tmp_path / "stable.bin"
+    source.write_bytes(b"same bytes")
+    info = source.stat()
+    birth = getattr(info, "st_birthtime_ns", info.st_ctime_ns)
+    ticks = iter([birth + 1, birth + (2 if changed else 1)])
+    real_os = production_check.os
+
+    def fstat(fd):
+        actual = real_os.fstat(fd)
+        return SimpleNamespace(
+            st_mode=actual.st_mode, st_dev=actual.st_dev, st_ino=actual.st_ino,
+            st_size=actual.st_size, st_mtime_ns=actual.st_mtime_ns,
+            st_birthtime_ns=birth, st_ctime_ns=next(ticks),
+        )
+
+    # Simulate Windows without changing pathlib's platform or the real os module.
+    fake_os = SimpleNamespace(**dict(vars(real_os), name="nt", fstat=fstat))
+    monkeypatch.setattr(production_check, "os", fake_os)
+    if changed:
+        with pytest.raises(production_check.ProductionPolicyError, match="changed while hashing"):
+            production_check._sha256_file(source)
+    else:
+        assert production_check._sha256_file(source) == production_check._sha256_bytes(b"same bytes")
+
+
 def test_file_digest_rejects_symlinks(
     tmp_path: Path,
 ) -> None:

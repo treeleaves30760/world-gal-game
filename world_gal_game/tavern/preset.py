@@ -226,24 +226,24 @@ class Preset(BaseModel):
         )
 
     @classmethod
-    def load(cls, path: Path) -> "Preset":
+    def load(cls, path: str | Path) -> "Preset":
         """Load ``.yaml`` (native) or ``.json`` (tavern or native)."""
-        path = Path(path)
-        text = path.read_text(encoding="utf-8")
-        if path.suffix.lower() == ".json":
+        source = Path(path)
+        text = source.read_text(encoding="utf-8")
+        if source.suffix.lower() == ".json":
             raw = json.loads(text)
         else:
             raw = yaml.safe_load(text)
         if not isinstance(raw, dict):
-            raise ValueError(f"{path.name}: preset must be a mapping")
+            raise ValueError(f"{source.name}: preset must be a mapping")
         if "prompts" in raw:
-            preset = cls.from_tavern(raw, name=path.stem)
+            preset = cls.from_tavern(raw, name=source.stem)
         else:
             preset = cls.model_validate(raw)
         if preset.id in ("", "custom", "imported"):
-            preset.id = path.stem
+            preset.id = source.stem
         if not preset.name:
-            preset.name = path.stem
+            preset.name = source.stem
         return preset
 
 

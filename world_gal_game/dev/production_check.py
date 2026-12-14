@@ -542,39 +542,19 @@ def _stable_file_digest(
         path_after = path.stat(follow_symlinks=False)
     except OSError as exc:
         raise ProductionPolicyError(f"production input changed while hashing: {path}") from exc
-    identity_before = (
-        path_before.st_dev,
-        path_before.st_ino,
-        path_before.st_size,
-        path_before.st_mtime_ns,
-        path_before.st_ctime_ns,
-    )
-    identity_opened = (
-        opened.st_dev,
-        opened.st_ino,
-        opened.st_size,
-        opened.st_mtime_ns,
-        opened.st_ctime_ns,
-    )
-    identity_opened_after = (
-        opened_after.st_dev,
-        opened_after.st_ino,
-        opened_after.st_size,
-        opened_after.st_mtime_ns,
-        opened_after.st_ctime_ns,
-    )
-    identity_after = (
-        path_after.st_dev,
-        path_after.st_ino,
-        path_after.st_size,
-        path_after.st_mtime_ns,
-        path_after.st_ctime_ns,
-    )
+
+    def identity(info: os.stat_result) -> tuple[int, ...]:
+        # On Windows, stat() can report creation time in st_ctime_ns while
+        # fstat() reports change time. Use the explicit creation timestamp
+        # across APIs there; still compare each API's ctime over the read.
+        stamp = (getattr(info, "st_birthtime_ns", info.st_ctime_ns)
+                 if os.name == "nt" else info.st_ctime_ns)
+        return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, stamp
+
     if not (
-        identity_before
-        == identity_opened
-        == identity_opened_after
-        == identity_after
+        identity(path_before) == identity(opened) == identity(opened_after) == identity(path_after)
+        and path_before.st_ctime_ns == path_after.st_ctime_ns
+        and opened.st_ctime_ns == opened_after.st_ctime_ns
     ):
         raise ProductionPolicyError(f"file changed while hashing: {path}")
     return digest.hexdigest(), bytes(head), opened_after.st_size

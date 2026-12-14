@@ -91,12 +91,13 @@ class ChapterManifest(BaseModel):
         return cls(chapters=out)
 
     @classmethod
-    def load(cls, path: Path) -> "ChapterManifest":
+    def load(cls, path: str | Path) -> "ChapterManifest":
         """Load from a YAML file, or an empty manifest if absent/empty."""
-        path = Path(path)
-        if not path.exists():
+        try:
+            text = Path(path).read_text(encoding="utf-8")
+        except (FileNotFoundError, NotADirectoryError):
             return cls()
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        raw = yaml.safe_load(text)
         if raw is None:
             return cls()
         items = raw.get("chapters", []) if isinstance(raw, dict) else raw

@@ -185,20 +185,22 @@ class MusicRoomManifest(BaseModel):
         return manifest
 
     @classmethod
-    def load(cls, path: Path) -> "MusicRoomManifest":
+    def load(cls, path: str | Path) -> "MusicRoomManifest":
         """Load ``content/music_room.yaml`` or mark an absent legacy catalog."""
-        path = Path(path)
-        if not path.exists():
+        source = Path(path)
+        try:
+            size = source.stat().st_size
+        except (FileNotFoundError, NotADirectoryError):
             manifest = cls()
             manifest._authored = False
             return manifest
-        if path.stat().st_size > _MAX_MUSIC_ROOM_BYTES:
+        if size > _MAX_MUSIC_ROOM_BYTES:
             raise ValueError(
                 "Music Room manifest exceeds the 2 MiB authoring limit"
             )
         from .localization import load_yaml_strict
 
-        raw = load_yaml_strict(path, max_bytes=_MAX_MUSIC_ROOM_BYTES)
+        raw = load_yaml_strict(source, max_bytes=_MAX_MUSIC_ROOM_BYTES)
         if raw is None:
             return cls()
         if isinstance(raw, dict) and "entries" in raw:

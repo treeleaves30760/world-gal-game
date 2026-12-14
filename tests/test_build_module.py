@@ -130,7 +130,8 @@ class TestGenerateSpec:
     def test_icon_present_when_given(self, minimal_pack: Path) -> None:
         icon = Path("/tmp/icon.ico")
         spec = generate_spec(minimal_pack, "TestApp", Path("/tmp/dist"), icon, False)
-        assert str(icon) in spec
+        # A spec is Python source: Windows path separators must be escaped.
+        assert f"icon={str(icon)!r}," in spec
 
     def test_icon_none_when_omitted(self, minimal_pack: Path) -> None:
         spec = generate_spec(minimal_pack, "TestApp", Path("/tmp/dist"), None, False)

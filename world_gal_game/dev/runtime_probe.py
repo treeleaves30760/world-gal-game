@@ -108,11 +108,13 @@ def _windows_memory() -> tuple[int | None, int | None, str]:
     try:
         counters = PROCESS_MEMORY_COUNTERS()
         counters.cb = ctypes.sizeof(counters)
-        success = ctypes.windll.psapi.GetProcessMemoryInfo(  # type: ignore[attr-defined]
-            ctypes.windll.kernel32.GetCurrentProcess(),  # type: ignore[attr-defined]
-            ctypes.byref(counters),
-            counters.cb,
-        )
+        # A Windows HANDLE is pointer-sized, not ctypes' default c_int.
+        current_process = ctypes.WinDLL("kernel32").GetCurrentProcess
+        current_process.restype = ctypes.c_void_p
+        memory_info = ctypes.WinDLL("psapi").GetProcessMemoryInfo
+        memory_info.argtypes = [ctypes.c_void_p, ctypes.POINTER(PROCESS_MEMORY_COUNTERS), ctypes.c_ulong]
+        memory_info.restype = ctypes.c_int
+        success = memory_info(current_process(), ctypes.byref(counters), counters.cb)
         if not success:
             return None, None, "windows-psapi-error"
         return (

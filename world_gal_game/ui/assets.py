@@ -20,6 +20,7 @@ from __future__ import annotations
 from collections import OrderedDict
 from dataclasses import dataclass
 import hashlib
+import math
 from pathlib import Path
 import time
 from typing import Callable
@@ -1108,7 +1109,7 @@ class AssetManager:
             value = float(self._monotonic())
         except Exception:
             return 0.0
-        return value if value == value and abs(value) != float("inf") else 0.0
+        return value if math.isfinite(value) else 0.0
 
     def _clear_voice_tracking(self, *, clear_channel: bool = False) -> None:
         self._voice_sound_ref = None
@@ -1210,10 +1211,8 @@ class AssetManager:
             or position < 0.0
             or saved_duration <= 0.0
             or position > saved_duration
-            or position != position
-            or saved_duration != saved_duration
-            or position == float("inf")
-            or saved_duration == float("inf")
+            or not math.isfinite(position)
+            or not math.isfinite(saved_duration)
             or not isinstance(pcm_sha256, str)
             or len(pcm_sha256) != 64
             or any(character not in "0123456789abcdef" for character in pcm_sha256)
