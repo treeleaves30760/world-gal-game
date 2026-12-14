@@ -130,7 +130,7 @@ class SmokeRunner:
         from world_gal_game.config import EngineConfig
         from world_gal_game.headless import HeadlessSession
 
-        rel = str(script_path.relative_to(self.pack_root))
+        rel = script_path.relative_to(self.pack_root).as_posix()
         start = time.monotonic()
         commands: list[dict[str, Any]] = []
         try:

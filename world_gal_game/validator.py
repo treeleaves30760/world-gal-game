@@ -62,7 +62,7 @@ def _suggest(bad: str, choices: list[str], n: int = 1) -> str | None:
 
 def _rel(pack_root: Path, path: Path) -> str:
     try:
-        return str(path.relative_to(pack_root))
+        return path.relative_to(pack_root).as_posix()
     except ValueError:
         return str(path)
 
@@ -2717,7 +2717,7 @@ def _validate_pack_content(pack_root: Path) -> list[ValidationIssue]:
         )
     )
     # Match the runtime loader's case-sensitive YAML patterns everywhere
-    # except for the one root catalog alias we explicitly diagnose. This
+    # except for the root catalog aliases we explicitly diagnose. This
     # avoids validating uppercase scene extensions that Linux runtime ignores.
     all_yamls = [
         *runtime_yamls,
@@ -2733,16 +2733,9 @@ def _validate_pack_content(pack_root: Path) -> list[ValidationIssue]:
             yaml_files.append(p)
 
     canonical_cg_gallery_path = content_root / "cg_gallery.yaml"
-    cg_gallery_aliases = [
-        path
-        for path in yaml_files
-        if (
-            path.parent == content_root
-            and path.name.casefold() == "cg_gallery.yaml"
-            and path != canonical_cg_gallery_path
-        )
-    ]
-    for alias in cg_gallery_aliases:
+    # Reuse the exact filename comparisons above. WindowsPath equality
+    # would fold case and silently treat CG_GALLERY.YAML as canonical.
+    for alias in cg_gallery_case_aliases:
         issues.append(ValidationIssue(
             severity="error",
             file=_rel(pack_root, alias),
@@ -2759,19 +2752,10 @@ def _validate_pack_content(pack_root: Path) -> list[ValidationIssue]:
     cg_gallery_source_path = (
         canonical_cg_gallery_path
         if canonical_cg_gallery_path in yaml_files
-        else (cg_gallery_aliases[0] if cg_gallery_aliases else None)
+        else (cg_gallery_case_aliases[0] if cg_gallery_case_aliases else None)
     )
     canonical_music_room_path = content_root / "music_room.yaml"
-    music_room_aliases = [
-        path
-        for path in yaml_files
-        if (
-            path.parent == content_root
-            and path.name.casefold() == "music_room.yaml"
-            and path != canonical_music_room_path
-        )
-    ]
-    for alias in music_room_aliases:
+    for alias in music_room_case_aliases:
         issues.append(ValidationIssue(
             severity="error",
             file=_rel(pack_root, alias),
@@ -2788,7 +2772,7 @@ def _validate_pack_content(pack_root: Path) -> list[ValidationIssue]:
     music_room_source_path = (
         canonical_music_room_path
         if canonical_music_room_path in yaml_files
-        else (music_room_aliases[0] if music_room_aliases else None)
+        else (music_room_case_aliases[0] if music_room_case_aliases else None)
     )
 
     for yaml_path in yaml_files:

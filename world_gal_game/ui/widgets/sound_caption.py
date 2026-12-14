@@ -366,6 +366,10 @@ class SoundCaptionOverlay(Widget):
                 int(round(840 * density)),
             ),
         )
+        # Reserve the parity adjustment before measuring text. Shrinking the
+        # panel afterwards can clip the last pixel of an exactly fitting line.
+        if max_panel_w > 1 and max_panel_w % 2 != sw % 2:
+            max_panel_w -= 1
         min_panel_w = min(max_panel_w, max(1, int(round(320 * density))))
         # A deliberately narrow scene safe area must still leave a positive
         # measured text column. Compact padding before wrapping instead of
@@ -457,11 +461,8 @@ class SoundCaptionOverlay(Widget):
         panel_w = min(max_panel_w, max(min_panel_w, widest + self._pad_x * 2))
         # Match canvas parity where there is room, so the panel has an exact
         # integer centre instead of appearing one pixel left on large canvases.
-        if panel_w % 2 != sw % 2:
-            if panel_w < max_panel_w:
-                panel_w += 1
-            elif panel_w > 1:
-                panel_w -= 1
+        if panel_w < max_panel_w and panel_w % 2 != sw % 2:
+            panel_w += 1
         panel_h = (
             self._pad_y * 2
             + sum(len(lines) * self._line_height for lines in clipped)

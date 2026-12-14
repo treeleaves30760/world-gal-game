@@ -83,6 +83,20 @@ def test_left_stick_hysteresis_requires_release_before_reactivation() -> None:
     assert _keys(router.collect([_axis(0, 0.7)])) == [pygame.K_RIGHT]
 
 
+@pytest.mark.parametrize("axis", [0, 1])
+@pytest.mark.parametrize("value", [-0.9, 0.9])
+def test_center_releases_stick_even_with_zero_release_deadzone(axis, value) -> None:
+    router = InputRouter(analog_release_deadzone=0.0)
+    first = router.collect([_axis(axis, value)])
+    assert _keys(first)
+    centered = router.collect([_axis(axis, 0.0)], dt=1.0)
+    assert centered.actions_released == first.actions_pressed
+    assert not centered.actions_held
+    assert not _keys(centered)
+    assert not _keys(router.collect([], dt=1.0))
+    assert _keys(router.collect([_axis(axis, value)])) == _keys(first)
+
+
 def test_left_stick_repeat_has_delay_cadence_and_one_action_per_frame() -> None:
     router = InputRouter(
         analog_repeat_delay=0.30,

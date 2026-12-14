@@ -342,20 +342,20 @@ class Lorebook(BaseModel):
         }
 
     @classmethod
-    def load(cls, path: Path) -> "Lorebook":
+    def load(cls, path: str | Path) -> "Lorebook":
         """Load ``.yaml`` (native) or ``.json`` (tavern world file / card book)."""
-        path = Path(path)
-        text = path.read_text(encoding="utf-8")
-        if path.suffix.lower() == ".json":
+        source = Path(path)
+        text = source.read_text(encoding="utf-8")
+        if source.suffix.lower() == ".json":
             raw = json.loads(text)
             if not isinstance(raw, dict):
-                raise ValueError(f"{path.name}: world book JSON must be an object")
+                raise ValueError(f"{source.name}: world book JSON must be an object")
             return cls.from_tavern(raw)
         raw = yaml.safe_load(text) or {}
         if isinstance(raw, list):
             raw = {"entries": raw}
         if not isinstance(raw, dict):
-            raise ValueError(f"{path.name}: world book YAML must be a mapping or a list")
+            raise ValueError(f"{source.name}: world book YAML must be a mapping or a list")
         if "recursive_scanning" in raw or isinstance(raw.get("entries"), dict):
             return cls.from_tavern(raw)
         return cls.model_validate(raw)
@@ -751,25 +751,25 @@ class CharacterCard(BaseModel):
         return ordered
 
     @classmethod
-    def load(cls, path: Path, *, card_id: str = "") -> "CharacterCard":
+    def load(cls, path: str | Path, *, card_id: str = "") -> "CharacterCard":
         """Load a card from ``.yaml`` / ``.yml`` / ``.json`` / ``.png``.
 
         The card's ``id`` is, in order: the ``card_id`` argument, an ``id``
         stored in the file, or the file's stem.
         """
-        path = Path(path)
-        suffix = path.suffix.lower()
-        fallback_id = card_id or path.stem
+        source = Path(path)
+        suffix = source.suffix.lower()
+        fallback_id = card_id or source.stem
         if suffix == ".png":
-            obj = png_meta.read_card_json(path.read_bytes())
+            obj = png_meta.read_card_json(source.read_bytes())
             card = cls.from_tavern(obj, card_id=card_id)
         elif suffix == ".json":
-            obj = json.loads(path.read_text(encoding="utf-8"))
+            obj = json.loads(source.read_text(encoding="utf-8"))
             card = cls.from_tavern(obj, card_id=card_id)
         elif suffix in (".yaml", ".yml"):
-            obj = yaml.safe_load(path.read_text(encoding="utf-8"))
+            obj = yaml.safe_load(source.read_text(encoding="utf-8"))
             if not isinstance(obj, dict):
-                raise ValueError(f"{path.name}: a card file must be a mapping")
+                raise ValueError(f"{source.name}: a card file must be a mapping")
             if "spec" in obj or isinstance(obj.get("data"), dict):
                 card = cls.from_tavern(obj, card_id=card_id)
             else:
@@ -777,11 +777,11 @@ class CharacterCard(BaseModel):
                 if card_id:
                     card.id = card_id
         else:
-            raise ValueError(f"{path.name}: unsupported card format "
+            raise ValueError(f"{source.name}: unsupported card format "
                              "(expected .yaml, .json or .png)")
         if not card.id:
             card.id = fallback_id
-        card.source = f"file:{path.name}"
+        card.source = f"file:{source.name}"
         return card
 
     def save(self, path: Path, *, spec: Literal["v2", "v3"] = "v2",

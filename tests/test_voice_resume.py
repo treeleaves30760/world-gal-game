@@ -73,6 +73,11 @@ def _wire_playback(
     return channel
 
 
+@pytest.mark.parametrize("now", [float("nan"), float("inf"), float("-inf")])
+def test_nonfinite_clock_falls_back_to_zero(now: float) -> None:
+    assert AssetManager(monotonic=_Clock(now))._clock_now() == 0.0
+
+
 def test_capture_voice_playback_uses_injected_clock_at_midpoint(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

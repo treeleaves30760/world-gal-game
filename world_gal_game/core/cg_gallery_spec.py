@@ -192,14 +192,15 @@ class CGGalleryManifest(BaseModel):
         return manifest
 
     @classmethod
-    def load(cls, path: Path) -> "CGGalleryManifest":
+    def load(cls, path: str | Path) -> "CGGalleryManifest":
         """Load ``content/cg_gallery.yaml`` or return an empty manifest."""
-        path = Path(path)
-        if not path.exists():
+        try:
+            text = Path(path).read_text(encoding="utf-8")
+        except (FileNotFoundError, NotADirectoryError):
             manifest = cls()
             manifest._authored = False
             return manifest
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        raw = yaml.safe_load(text)
         if raw is None:
             return cls()
         if isinstance(raw, dict) and "entries" in raw:

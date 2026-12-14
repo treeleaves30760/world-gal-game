@@ -121,14 +121,16 @@ class ExpressionMemo:
         self.dirty = False
 
     @classmethod
-    def load(cls, path: Path) -> "ExpressionMemo":
-        path = Path(path)
-        if not path.exists():
-            return cls(path=path)
-        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    def load(cls, path: str | Path) -> "ExpressionMemo":
+        source = Path(path)
+        try:
+            text = source.read_text(encoding="utf-8")
+        except (FileNotFoundError, NotADirectoryError):
+            return cls(path=source)
+        raw = yaml.safe_load(text) or {}
         if not isinstance(raw, dict):
-            raise ValueError(f"{path.name}: expression memo must be a mapping")
-        return cls({k: v for k, v in raw.items() if isinstance(v, dict)}, path=path)
+            raise ValueError(f"{source.name}: expression memo must be a mapping")
+        return cls({k: v for k, v in raw.items() if isinstance(v, dict)}, path=source)
 
     def get(self, character_id: str, word: str) -> str | None:
         return self.data.get(character_id, {}).get(normalize(word))

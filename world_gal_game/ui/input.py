@@ -566,10 +566,8 @@ class InputRouter:
             component = x if px else y
             perpendicular = y if px else x
             expected_sign = px or py
-            same_sign = (
-                component == 0.0
-                or (component > 0.0) == (expected_sign > 0)
-            )
+            # A centered stick has no direction, even with a zero release threshold.
+            same_sign = component * expected_sign > 0.0
             if (
                 same_sign
                 and abs(component) >= self.analog_release_deadzone
